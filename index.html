@@ -2,193 +2,249 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>AR Simulator 5 Kelas Kebakaran</title>
   <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111827; }
-    
-    /* Kamera Belakang Fullscreen */
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #111827;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    /* Kamera Belakang */
     #kamera-bg {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      object-fit: cover; z-index: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
     }
 
-    /* Canvas 3D Transparan */
-    a-scene { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
-
-    /* Efek Flash Merah saat Salah Tindakan */
-    #danger-flash {
-      position: fixed; inset: 0; pointer-events: none; z-index: 5;
-      border: 0px solid rgba(239, 68, 68, 0);
-      background: rgba(239, 68, 68, 0);
-      transition: all 0.25s ease;
-    }
-    #danger-flash.active {
-      border: 10px solid rgba(239, 68, 68, 0.85);
-      background: rgba(239, 68, 68, 0.22);
+    /* Canvas 3D A-Frame */
+    a-scene {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
     }
 
-    /* HUD Atas: Kartu Informasi */
+    /* Kotak Informasi Atas */
     #hud-top {
-      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
-      background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px;
-      padding: 12px 16px; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      transition: border-color 0.3s, background 0.3s;
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(17, 24, 39, 0.9);
+      border: 2px solid #4b5563;
+      border-radius: 12px;
+      padding: 12px;
+      color: #ffffff;
     }
-    #hud-top.status-danger { border-color: #ef4444; background: rgba(127, 29, 29, 0.92); }
-    #hud-top.status-success { border-color: #10b981; background: rgba(6, 78, 59, 0.92); }
 
-    .badge-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    #hud-top.status-danger {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.92);
+    }
+
+    #hud-top.status-success {
+      border-color: #10b981;
+      background: rgba(6, 78, 59, 0.92);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
     .class-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
     }
-    .hint-rotate { font-size: 11px; color: #9ca3af; }
-    #scenario-title { font-size: 15px; font-weight: 700; margin: 0 0 4px 0; color: #f9fafb; }
-    #scenario-desc { font-size: 12.5px; line-height: 1.4; margin: 0; color: #e5e7eb; }
 
-    /* HUD Bawah: Tombol Aksi & Tab Kelas (Sudah dinaikkan agar lega) */
+    .hint-rotate {
+      font-size: 11px;
+      color: #d1d5db;
+    }
+
+    #scenario-title {
+      font-size: 15px;
+      font-weight: bold;
+      margin: 0 0 4px 0;
+    }
+
+    #scenario-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      margin: 0;
+      color: #e5e7eb;
+    }
+
+    /* Panel Kontrol Bawah */
     #hud-bottom {
-      position: fixed; bottom: 28px; left: 14px; right: 14px; z-index: 10;
-      display: flex; flex-direction: column; gap: 10px;
+      position: fixed;
+      bottom: 24px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
     }
 
-    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn-action {
-      background: rgba(31, 41, 55, 0.92); backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
-      padding: 12px 10px; color: #fff; font-size: 13px; font-weight: 700;
-      cursor: pointer; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-      transition: transform 0.1s, background 0.2s, border-color 0.2s;
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    .btn-action:active { transform: scale(0.96); }
-    .btn-action.wrong-picked { background: #dc2626; border-color: #fca5a5; }
-    .btn-action.right-picked { background: #059669; border-color: #6ee7b7; }
+
+    .btn-action {
+      background: #1f2937;
+      border: 2px solid #9ca3af;
+      border-radius: 8px;
+      padding: 11px 8px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-action.wrong-picked {
+      background: #dc2626;
+      border-color: #fca5a5;
+    }
+
+    .btn-action.right-picked {
+      background: #059669;
+      border-color: #6ee7b7;
+    }
 
     .tabs-row {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      background: rgba(17, 24, 39, 0.88); padding: 6px; border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: rgba(17, 24, 39, 0.9);
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid #4b5563;
     }
+
     .tab-btn {
-      border: none; border-radius: 10px; padding: 8px 4px;
-      background: transparent; color: #d1d5db; font-weight: 800; font-size: 12px;
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
-      transition: all 0.2s;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 4px;
+      background: #374151;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
     }
-    .tab-btn span.sym { font-size: 14px; }
-    .tab-btn.active { background: #374151; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
-    .tab-btn[data-cls="A"].active { background: #15803d; }
-    .tab-btn[data-cls="B"].active { background: #b91c1c; }
-    .tab-btn[data-cls="C"].active { background: #1d4ed8; }
-    .tab-btn[data-cls="D"].active { background: #b45309; }
-    .tab-btn[data-cls="K"].active { background: #111827; border: 1px solid #9ca3af; }
+
+    .tab-btn.active[data-cls="A"] { background: #15803d; }
+    .tab-btn.active[data-cls="B"] { background: #b91c1c; }
+    .tab-btn.active[data-cls="C"] { background: #1d4ed8; }
+    .tab-btn.active[data-cls="D"] { background: #b45309; }
+    .tab-btn.active[data-cls="K"] { background: #111827; border: 1px solid #ffffff; }
   </style>
 </head>
 <body>
 
   <video id="kamera-bg" autoplay playsinline muted></video>
-  <div id="danger-flash"></div>
 
   <!-- KARTU INFORMASI ATAS -->
   <div id="hud-top">
     <div class="badge-row">
-      <span id="class-badge" class="class-badge" style="background:#16a34a;">▲ KELAS A • PADAT NON-LOGAM</span>
-      <span class="hint-rotate">↻ Geser layar untuk putar 3D</span>
+      <span id="class-badge" class="class-badge" style="background:#16a34a;">KELAS A - PADAT NON-LOGAM</span>
+      <span class="hint-rotate">Geser layar untuk putar 3D</span>
     </div>
     <h3 id="scenario-title">Kebakaran Palet Kayu & Kardus Gudang</h3>
     <p id="scenario-desc">Pilih tindakan pemadaman di bawah untuk menguji dampak penanganan yang tepat vs. salah.</p>
   </div>
 
   <!-- SCENE 3D AR -->
-  <a-scene embedded vr-mode-ui="enabled: false" renderer="antialias: true; alpha: true">
-    <a-light type="ambient" color="#ffffff" intensity="0.85"></a-light>
-    <a-light type="directional" color="#fff5e6" intensity="0.9" position="2 4 3"></a-light>
+  <a-scene embedded vr-mode-ui="enabled: false" renderer="alpha: true">
+    <a-light type="ambient" color="#ffffff" intensity="0.9"></a-light>
+    <a-light type="directional" color="#ffffff" intensity="0.8" position="2 4 3"></a-light>
 
     <a-entity position="0 1.25 3.1">
       <a-camera look-controls="enabled: false"></a-camera>
     </a-entity>
 
-    <!-- PANGGUNG UTAMA (POSISI SUDAH DINAIKKAN KE TENGAH LAYAR: y = 0.72) -->
-    <a-entity id="stage" position="0 2.5 0" rotation="12 -20 0" scale="0.88 0.88 0.88">
+    <!-- PANGGUNG UTAMA -->
+    <a-entity id="stage" position="0 2.2 0" rotation="12 -20 0" scale="0.88 0.88 0.88">
       
-      <!-- Podium Industri & Garis Hazard -->
-      <a-cylinder position="0 -0.08 0" radius="1.25" height="0.14" color="#1f2937" metalness="0.4" roughness="0.6"></a-cylinder>
+      <!-- Alas Podium -->
+      <a-cylinder position="0 -0.08 0" radius="1.25" height="0.14" color="#1f2937"></a-cylinder>
       <a-torus position="0 -0.02 0" rotation="90 0 0" radius="1.24" radius-tubular="0.025" color="#f59e0b"></a-torus>
 
-      <!-- ================= MODEL KELAS A: PALET KAYU & KARDUS ================= -->
+      <!-- MODEL KELAS A: PALET KAYU & KARDUS -->
       <a-entity id="model-A" visible="true">
         <a-box position="0 0.04 0" width="1.1" height="0.06" depth="0.9" color="#92400e"></a-box>
         <a-box position="-0.35 0.09 0" width="0.15" height="0.05" depth="0.9" color="#b45309"></a-box>
         <a-box position="0 0.09 0" width="0.15" height="0.05" depth="0.9" color="#b45309"></a-box>
         <a-box position="0.35 0.09 0" width="0.15" height="0.05" depth="0.9" color="#b45309"></a-box>
         <a-box position="-0.18 0.34 -0.1" width="0.52" height="0.44" depth="0.48" color="#d97706"></a-box>
-        <a-box position="-0.18 0.34 -0.1" width="0.53" height="0.04" depth="0.49" color="#fef3c7"></a-box>
         <a-box position="0.25 0.28 0.12" width="0.42" height="0.32" depth="0.42" color="#b45309"></a-box>
         <a-cylinder position="0.15 0.56 -0.15" rotation="0 25 82" radius="0.07" height="0.65" color="#78350f"></a-cylinder>
       </a-entity>
 
-      <!-- ================= MODEL KELAS B: DRUM BENSIN & TUMPAHAN ================= -->
+      <!-- MODEL KELAS B: DRUM BENSIN & TUMPAHAN -->
       <a-entity id="model-B" visible="false">
-        <a-cylinder position="0.15 0.005 0.15" radius="0.72" height="0.01" color="#1e1b4b" opacity="0.85"></a-cylinder>
-        <a-cylinder position="-0.12 0.48 -0.08" radius="0.32" height="0.92" color="#dc2626" metalness="0.5" roughness="0.4"></a-cylinder>
-        <a-torus position="-0.12 0.32 -0.08" rotation="90 0 0" radius="0.325" radius-tubular="0.018" color="#991b1b"></a-torus>
-        <a-torus position="-0.12 0.64 -0.08" rotation="90 0 0" radius="0.325" radius-tubular="0.018" color="#991b1b"></a-torus>
+        <a-cylinder position="0.15 0.005 0.15" radius="0.72" height="0.01" color="#1e1b4b"></a-cylinder>
+        <a-cylinder position="-0.12 0.48 -0.08" radius="0.32" height="0.92" color="#dc2626"></a-cylinder>
         <a-cylinder position="-0.12 0.48 -0.08" radius="0.322" height="0.22" color="#facc15"></a-cylinder>
         <a-box position="0.38 0.22 0.22" rotation="0 -30 0" width="0.24" height="0.38" depth="0.16" color="#ef4444"></a-box>
       </a-entity>
 
-      <!-- ================= MODEL KELAS C: PANEL LISTRIK KORSLETING ================= -->
+      <!-- MODEL KELAS C: PANEL LISTRIK KORSLETING -->
       <a-entity id="model-C" visible="false">
-        <a-box position="0 0.55 -0.1" width="0.85" height="1.05" depth="0.32" color="#64748b" metalness="0.6"></a-box>
+        <a-box position="0 0.55 -0.1" width="0.85" height="1.05" depth="0.32" color="#64748b"></a-box>
         <a-box position="0 0.55 0.04" width="0.72" height="0.9" depth="0.05" color="#1e293b"></a-box>
         <a-box position="-0.16 0.68 0.08" width="0.18" height="0.25" depth="0.06" color="#e2e8f0"></a-box>
         <a-box position="0.16 0.68 0.08" width="0.18" height="0.25" depth="0.06" color="#e2e8f0"></a-box>
-        <a-box position="-0.16 0.68 0.12" width="0.06" height="0.08" depth="0.04" color="#ef4444"></a-box>
         <a-cylinder position="-0.16 0.35 0.09" radius="0.025" height="0.45" color="#2563eb"></a-cylinder>
         <a-cylinder position="0 0.35 0.09" radius="0.025" height="0.45" color="#dc2626"></a-cylinder>
         <a-cylinder position="0.16 0.35 0.09" radius="0.025" height="0.45" color="#facc15"></a-cylinder>
-        <a-box position="0.52 0.55 0.22" rotation="0 -55 0" width="0.42" height="1.02" depth="0.03" color="#94a3b8"></a-box>
       </a-entity>
 
-      <!-- ================= MODEL KELAS D: LOGAM MAGNESIUM & BATERAI ================= -->
+      <!-- MODEL KELAS D: LOGAM MAGNESIUM & BATERAI -->
       <a-entity id="model-D" visible="false">
-        <a-box position="0 0.06 0" width="1.05" height="0.1" depth="0.85" color="#475569" metalness="0.8"></a-box>
-        <a-box position="-0.2 0.18 -0.12" rotation="0 15 0" width="0.48" height="0.14" depth="0.2" color="#cbd5e1" metalness="0.9" roughness="0.2"></a-box>
-        <a-box position="0.15 0.18 0.14" rotation="0 -20 0" width="0.48" height="0.14" depth="0.2" color="#94a3b8" metalness="0.9" roughness="0.2"></a-box>
-        <a-box position="-0.05 0.31 0.02" rotation="0 45 0" width="0.45" height="0.13" depth="0.18" color="#e2e8f0" metalness="0.9" roughness="0.2"></a-box>
-        <a-cylinder position="0.32 0.22 -0.18" radius="0.07" height="0.24" color="#0284c7" metalness="0.7"></a-cylinder>
-        <a-cylinder position="0.18 0.22 -0.22" radius="0.07" height="0.24" color="#0284c7" metalness="0.7"></a-cylinder>
+        <a-box position="0 0.06 0" width="1.05" height="0.1" depth="0.85" color="#475569"></a-box>
+        <a-box position="-0.2 0.18 -0.12" rotation="0 15 0" width="0.48" height="0.14" depth="0.2" color="#cbd5e1"></a-box>
+        <a-box position="0.15 0.18 0.14" rotation="0 -20 0" width="0.48" height="0.14" depth="0.2" color="#94a3b8"></a-box>
+        <a-box position="-0.05 0.31 0.02" rotation="0 45 0" width="0.45" height="0.13" depth="0.18" color="#e2e8f0"></a-box>
+        <a-cylinder position="0.32 0.22 -0.18" radius="0.07" height="0.24" color="#0284c7"></a-cylinder>
       </a-entity>
 
-      <!-- ================= MODEL KELAS K: KOMPOR & WAJAN MINYAK ================= -->
+      <!-- MODEL KELAS K: KOMPOR & WAJAN MINYAK -->
       <a-entity id="model-K" visible="false">
-        <a-box position="0 0.22 0" width="1.0" height="0.42" depth="0.8" color="#94a3b8" metalness="0.7" roughness="0.3"></a-box>
-        <a-torus position="0 0.45 0" rotation="90 0 0" radius="0.24" radius-tubular="0.025" color="#1e293b"></a-torus>
-        <a-cylinder position="0 0.54 0" radius="0.36" height="0.14" color="#111827" metalness="0.6"></a-cylinder>
+        <a-box position="0 0.22 0" width="1.0" height="0.42" depth="0.8" color="#94a3b8"></a-box>
+        <a-cylinder position="0 0.54 0" radius="0.36" height="0.14" color="#111827"></a-cylinder>
         <a-cylinder position="0 0.605 0" radius="0.33" height="0.02" color="#f59e0b"></a-cylinder>
         <a-cylinder position="0.52 0.58 0" rotation="0 0 78" radius="0.028" height="0.42" color="#374151"></a-cylinder>
       </a-entity>
 
-      <!-- ================= EFEK API DINAMIS (BERLAPIS) ================= -->
+      <!-- OBJEK API -->
       <a-entity id="fire-group" position="0 0.52 0" scale="1 1 1">
-        <a-cone id="flame-outer" position="0 0.35 0" radius-bottom="0.34" radius-top="0.02" height="0.75" color="#ef4444" opacity="0.88"
-                animation="property: scale; from: 0.95 0.9 0.95; to: 1.08 1.15 1.08; dir: alternate; dur: 260; loop: true">
-        </a-cone>
-        <a-cone id="flame-mid" position="0.06 0.28 0.04" radius-bottom="0.24" radius-top="0.01" height="0.58" color="#f97316" opacity="0.92"
-                animation="property: scale; from: 1.05 1.1 1.05; to: 0.9 0.85 0.9; dir: alternate; dur: 210; loop: true">
-        </a-cone>
-        <a-cone id="flame-core" position="-0.04 0.2 0.02" radius-bottom="0.15" radius-top="0.01" height="0.38" color="#fde047"
-                animation="property: scale; from: 0.9 0.95 0.9; to: 1.1 1.12 1.1; dir: alternate; dur: 170; loop: true">
-        </a-cone>
+        <a-cone id="flame-outer" position="0 0.35 0" radius-bottom="0.34" radius-top="0.02" height="0.75" color="#ef4444" opacity="0.88"></a-cone>
+        <a-cone id="flame-mid" position="0.06 0.28 0.04" radius-bottom="0.24" radius-top="0.01" height="0.58" color="#f97316" opacity="0.92"></a-cone>
+        <a-cone id="flame-core" position="-0.04 0.2 0.02" radius-bottom="0.15" radius-top="0.01" height="0.38" color="#fde047"></a-cone>
       </a-entity>
 
-      <!-- ================= TABUNG APAR 3D DI SAMPING PANGGUNG ================= -->
+      <!-- TABUNG APAR 3D -->
       <a-entity id="apar-unit" position="-0.85 0.35 0.35" rotation="0 30 0">
-        <a-cylinder position="0 0 0" radius="0.14" height="0.58" color="#dc2626" metalness="0.4"></a-cylinder>
+        <a-cylinder position="0 0 0" radius="0.14" height="0.58" color="#dc2626"></a-cylinder>
         <a-sphere position="0 0.29 0" radius="0.14" color="#dc2626"></a-sphere>
         <a-cylinder position="0 0.44 0" radius="0.035" height="0.1" color="#1f2937"></a-cylinder>
         <a-box position="0.06 0.48 0" rotation="0 0 -15" width="0.16" height="0.025" depth="0.03" color="#9ca3af"></a-box>
@@ -196,9 +252,8 @@
         <a-cone id="apar-spray" visible="false" position="0.58 0.38 0.05" rotation="0 0 -80" radius-bottom="0.04" radius-top="0.35" height="0.85" color="#e0f2fe" opacity="0.78"></a-cone>
       </a-entity>
 
-      <!-- ================= IKON CENTANG HIJAU 3D (SAAT API PADAM) ================= -->
-      <a-entity id="success-badge" visible="false" position="0 1.25 0"
-                animation="property: position; from: 0 1.15 0; to: 0 1.32 0; dir: alternate; dur: 800; loop: true">
+      <!-- TANDA BERHASIL PADAM -->
+      <a-entity id="success-badge" visible="false" position="0 1.25 0">
         <a-circle radius="0.34" color="#10b981" side="double"></a-circle>
         <a-box position="-0.06 -0.03 0.02" rotation="0 0 -45" width="0.07" height="0.2" depth="0.04" color="#ffffff"></a-box>
         <a-box position="0.07 0.02 0.02" rotation="0 0 40" width="0.07" height="0.34" depth="0.04" color="#ffffff"></a-box>
@@ -207,148 +262,159 @@
     </a-entity>
   </a-scene>
 
-  <!-- KONTROL BAWAH: TOMBOL TINDAKAN & PILIHAN 5 KELAS -->
+  <!-- TOMBOL KONTROL BAWAH -->
   <div id="hud-bottom">
     <div class="action-row">
-      <button id="btn-opt-1" class="btn-action" onclick="pilihTindakan(1)">💧 APAR Air / Foam</button>
-      <button id="btn-opt-2" class="btn-action" onclick="pilihTindakan(2)">💨 CO2 di Ruang Terbuka</button>
+      <button id="btn-opt-1" class="btn-action" onclick="pilihTindakan(1)">APAR Air / Foam</button>
+      <button id="btn-opt-2" class="btn-action" onclick="pilihTindakan(2)">CO2 di Ruang Terbuka</button>
     </div>
 
     <div class="tabs-row">
-      <button class="tab-btn active" data-cls="A" onclick="gantiKelas('A')"><span class="sym">▲</span>KELAS A</button>
-      <button class="tab-btn" data-cls="B" onclick="gantiKelas('B')"><span class="sym">■</span>KELAS B</button>
-      <button class="tab-btn" data-cls="C" onclick="gantiKelas('C')"><span class="sym">●</span>KELAS C</button>
-      <button class="tab-btn" data-cls="D" onclick="gantiKelas('D')"><span class="sym">★</span>KELAS D</button>
-      <button class="tab-btn" data-cls="K" onclick="gantiKelas('K')"><span class="sym">⬡</span>KELAS K</button>
+      <button class="tab-btn active" data-cls="A" onclick="gantiKelas('A')">KELAS A</button>
+      <button class="tab-btn" data-cls="B" onclick="gantiKelas('B')">KELAS B</button>
+      <button class="tab-btn" data-cls="C" onclick="gantiKelas('C')">KELAS C</button>
+      <button class="tab-btn" data-cls="D" onclick="gantiKelas('D')">KELAS D</button>
+      <button class="tab-btn" data-cls="K" onclick="gantiKelas('K')">KELAS K</button>
     </div>
   </div>
 
   <script>
-    // 1. AKTIFKAN KAMERA BELAKANG HP
+    // 1. Aktifkan Kamera Belakang
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-      .then(stream => { document.getElementById('kamera-bg').srcObject = stream; })
-      .catch(err => { console.log("Mode preview tanpa kamera:", err); });
+      .then(function(stream) {
+        document.getElementById('kamera-bg').srcObject = stream;
+      })
+      .catch(function(err) {
+        console.log("Kamera tidak aktif:", err);
+      });
 
-    // 2. DATA SKENARIO LENGKAP 5 KELAS KEBAKARAN (NFPA)
-    const dataKelas = {
+    // 2. Data Materi 5 Kelas Kebakaran
+    var dataKelas = {
       A: {
-        badge: "▲ KELAS A • PADAT NON-LOGAM",
+        badge: "KELAS A - PADAT NON-LOGAM",
         badgeColor: "#16a34a",
         title: "Kebakaran Palet Kayu & Kardus Gudang",
         desc: "Bahan padat mudah terbakar (kayu, kertas, kain). Pilih media pemadam yang tepat:",
         firePos: "0 0.52 0",
         sprayColor: "#bae6fd",
         opt1: {
-          text: "💧 APAR Air / Foam",
+          text: "APAR Air / Foam",
           isCorrect: true,
           feedbackTitle: "TEPAT! Api Padam (Prinsip Cooling)",
           feedbackDesc: "Air dan busa menyerap panas secara efektif hingga suhu kayu/kardus turun di bawah titik nyala."
         },
         opt2: {
-          text: "💨 CO2 di Ruang Terbuka",
+          text: "CO2 di Ruang Terbuka",
           isCorrect: false,
           feedbackTitle: "KURANG TEPAT! Bara Masih Menyala",
           feedbackDesc: "Gas CO2 cepat tertiup angin di ruang terbuka dan tidak mendinginkan bara kayu, sehingga api menyala kembali."
         }
       },
       B: {
-        badge: "■ KELAS B • CAIRAN MUDAH TERBAKAR",
+        badge: "KELAS B - CAIRAN MUDAH TERBAKAR",
         badgeColor: "#dc2626",
         title: "Kebakaran Drum Bensin & Tumpahan Oli",
         desc: "Cairan hidrokarbon mudah terbakar. Pilih tindakan pemadaman:",
         firePos: "0.1 0.15 0.12",
         sprayColor: "#f8fafc",
         opt1: {
-          text: "💦 Siram dengan Air",
+          text: "Siram dengan Air",
           isCorrect: false,
           feedbackTitle: "BAHAYA! Api Meluas & Menyebar",
-          feedbackDesc: "Massa jenis bensin lebih ringan dari air. Bensin akan mengapung di atas air dan membawa api menyebar ke segala arah!"
+          feedbackDesc: "Massa jenis bensin lebih ringan dari air. Bensin akan mengapung di atas air dan membawa api menyebar ke segala arah."
         },
         opt2: {
-          text: "🧯 APAR Foam / CO2",
+          text: "APAR Foam / CO2",
           isCorrect: true,
           feedbackTitle: "TEPAT! Api Padam (Prinsip Smothering)",
           feedbackDesc: "Busa (Foam) membentuk lapisan selimut di permukaan cairan untuk memutus kontak dengan oksigen."
         }
       },
       C: {
-        badge: "● KELAS C • INSTALASI LISTRIK",
+        badge: "KELAS C - INSTALASI LISTRIK",
         badgeColor: "#2563eb",
         title: "Korsleting Panel Listrik Bertegangan",
         desc: "Peralatan elektronik dan panel berarus listrik aktif. Pilih tindakan:",
         firePos: "0 0.55 0.16",
         sprayColor: "#e2e8f0",
         opt1: {
-          text: "🧯 APAR CO2 / Clean Agent",
+          text: "APAR CO2 / Clean Agent",
           isCorrect: true,
           feedbackTitle: "TEPAT! Aman & Tanpa Residu",
           feedbackDesc: "Gas CO2 bersifat non-konduktor (tidak menghantarkan listrik) dan tidak merusak komponen panel."
         },
         opt2: {
-          text: "💧 Siram Air / APAR Foam",
+          text: "Siram Air / APAR Foam",
           isCorrect: false,
           feedbackTitle: "BAHAYA FATAL! Risiko Sengatan Listrik",
-          feedbackDesc: "Air dan busa mengandung air yang menghantarkan listrik tegangan tinggi ke tubuh pemadam!"
+          feedbackDesc: "Air dan busa mengandung air yang menghantarkan listrik tegangan tinggi ke tubuh pemadam."
         }
       },
       D: {
-        badge: "★ KELAS D • LOGAM MUDAH TERBAKAR",
+        badge: "KELAS D - LOGAM MUDAH TERBAKAR",
         badgeColor: "#d97706",
         title: "Kebakaran Logam Magnesium & Baterai",
         desc: "Logam reaktif bersuhu sangat tinggi di laboratorium. Pilih tindakan:",
         firePos: "0 0.35 0",
         sprayColor: "#fef08a",
         opt1: {
-          text: "💦 Siram Air / APAR Standar",
+          text: "Siram Air / APAR Standar",
           isCorrect: false,
           feedbackTitle: "BAHAYA LEDAKAN! Reaksi Kimia Hebat",
-          feedbackDesc: "Logam panas memecah molekul air menjadi gas Hidrogen yang mudah meledak hebat!"
+          feedbackDesc: "Logam panas memecah molekul air menjadi gas Hidrogen yang mudah meledak hebat."
         },
         opt2: {
-          text: "🧯 Dry Powder Khusus Kelas D",
+          text: "Dry Powder Khusus Kelas D",
           isCorrect: true,
           feedbackTitle: "TEPAT! Logam Terisolasi Aman",
           feedbackDesc: "Bubuk khusus (Sodium Chloride/Tembaga) meleleh membentuk kerak penutup oksigen dan menyerap panas logam."
         }
       },
       K: {
-        badge: "⬡ KELAS K • MINYAK & LEMAK DAPUR",
+        badge: "KELAS K - MINYAK & LEMAK DAPUR",
         badgeColor: "#1f2937",
-        title: "Kebakaran Minyak Goreng di Wajan (Grease Fire)",
+        title: "Kebakaran Minyak Goreng di Wajan",
         desc: "Minyak nabati/hewani bersuhu sangat tinggi di dapur. Pilih tindakan:",
         firePos: "0 0.65 0",
         sprayColor: "#dcfce7",
         opt1: {
-          text: "🧯 Wet Chemical / Fire Blanket",
+          text: "Wet Chemical / Fire Blanket",
           isCorrect: true,
           feedbackTitle: "TEPAT! Reaksi Penyabunan (Saponification)",
           feedbackDesc: "Kalium asetat pada Wet Chemical mengubah minyak panas menjadi lapisan busa sabun yang mendinginkan & menutup api."
         },
         opt2: {
-          text: "💧 Siram dengan Air",
+          text: "Siram dengan Air",
           isCorrect: false,
           feedbackTitle: "BAHAYA BOILOVER! Semburan Bola Api",
-          feedbackDesc: "Air langsung menguap seketika di dasar wajan dan melontarkan minyak terbakar ke udara membentuk bola api besar!"
+          feedbackDesc: "Air langsung menguap seketika di dasar wajan dan melontarkan minyak terbakar ke udara membentuk bola api besar."
         }
       }
     };
 
-    let kelasAktif = 'A';
+    var kelasAktif = 'A';
 
-    // 3. FUNGSI BERPINDAH ANTAR 5 KELAS KEBAKARAN
+    // 3. Fungsi Ganti Kelas Kebakaran
     function gantiKelas(cls) {
       kelasAktif = cls;
-      const d = dataKelas[cls];
+      var d = dataKelas[cls];
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.cls === cls);
-      });
+      var tombolTab = document.querySelectorAll('.tab-btn');
+      for (var i = 0; i < tombolTab.length; i++) {
+        if (tombolTab[i].getAttribute('data-cls') === cls) {
+          tombolTab[i].classList.add('active');
+        } else {
+          tombolTab[i].classList.remove('active');
+        }
+      }
 
-      ['A', 'B', 'C', 'D', 'K'].forEach(k => {
-        document.getElementById(`model-${k}`).setAttribute('visible', k === cls);
-      });
+      var daftarKelas = ['A', 'B', 'C', 'D', 'K'];
+      for (var j = 0; j < daftarKelas.length; j++) {
+        var k = daftarKelas[j];
+        document.getElementById('model-' + k).setAttribute('visible', k === cls);
+      }
 
-      const fire = document.getElementById('fire-group');
+      var fire = document.getElementById('fire-group');
       fire.setAttribute('visible', true);
       fire.setAttribute('position', d.firePos);
       fire.setAttribute('scale', '1 1 1');
@@ -359,30 +425,30 @@
       document.getElementById('apar-unit').setAttribute('rotation', '0 30 0');
       document.getElementById('success-badge').setAttribute('visible', false);
 
-      const hudTop = document.getElementById('hud-top');
+      var hudTop = document.getElementById('hud-top');
       hudTop.className = '';
-      const badge = document.getElementById('class-badge');
+      var badge = document.getElementById('class-badge');
       badge.textContent = d.badge;
       badge.style.background = d.badgeColor;
       document.getElementById('scenario-title').textContent = d.title;
       document.getElementById('scenario-desc').textContent = d.desc;
 
-      const b1 = document.getElementById('btn-opt-1');
-      const b2 = document.getElementById('btn-opt-2');
+      var b1 = document.getElementById('btn-opt-1');
+      var b2 = document.getElementById('btn-opt-2');
       b1.textContent = d.opt1.text;
       b2.textContent = d.opt2.text;
       b1.className = 'btn-action';
       b2.className = 'btn-action';
     }
 
-    // 4. FUNGSI EKSEKUSI SAAT TOMBOL TINDAKAN DIKLIK
+    // 4. Fungsi Saat Tombol Tindakan Dipilih
     function pilihTindakan(nomorOpt) {
-      const d = dataKelas[kelasAktif];
-      const opt = nomorOpt === 1 ? d.opt1 : d.opt2;
-      const btnClicked = document.getElementById(`btn-opt-${nomorOpt}`);
-      const btnOther = document.getElementById(`btn-opt-${nomorOpt === 1 ? 2 : 1}`);
-      const hudTop = document.getElementById('hud-top');
-      const fire = document.getElementById('fire-group');
+      var d = dataKelas[kelasAktif];
+      var opt = nomorOpt === 1 ? d.opt1 : d.opt2;
+      var btnClicked = document.getElementById('btn-opt-' + nomorOpt);
+      var btnOther = document.getElementById('btn-opt-' + (nomorOpt === 1 ? 2 : 1));
+      var hudTop = document.getElementById('hud-top');
+      var fire = document.getElementById('fire-group');
 
       btnOther.className = 'btn-action';
       document.getElementById('scenario-title').textContent = opt.feedbackTitle;
@@ -395,11 +461,11 @@
         document.getElementById('apar-unit').setAttribute('rotation', '0 10 -15');
         document.getElementById('apar-spray').setAttribute('visible', true);
 
-        setTimeout(() => {
+        setTimeout(function() {
           fire.setAttribute('scale', '0.4 0.4 0.4');
         }, 300);
 
-        setTimeout(() => {
+        setTimeout(function() {
           fire.setAttribute('visible', false);
           document.getElementById('apar-spray').setAttribute('visible', false);
           document.getElementById('apar-unit').setAttribute('rotation', '0 30 0');
@@ -413,35 +479,47 @@
         document.getElementById('success-badge').setAttribute('visible', false);
         document.getElementById('apar-spray').setAttribute('visible', false);
         fire.setAttribute('visible', true);
-        fire.setAttribute('scale', '1.85 2.1 1.85');
-
-        const flash = document.getElementById('danger-flash');
-        flash.classList.add('active');
-        setTimeout(() => flash.classList.remove('active'), 450);
+        fire.setAttribute('scale', '1.8 2.0 1.8');
       }
     }
 
-    // 5. FITUR GESER LAYAR (TOUCH & MOUSE) UNTUK MEMUTAR OBJEK 3D
-    let isDragging = false, startX = 0, rotY = -20;
-    const stage = document.getElementById('stage');
+    // 5. Fitur Geser Layar untuk Memutar Objek 3D
+    var isDragging = false;
+    var startX = 0;
+    var rotY = -20;
+    var stage = document.getElementById('stage');
 
-    window.addEventListener('touchstart', e => { isDragging = true; startX = e.touches[0].clientX; });
-    window.addEventListener('touchmove', e => {
-      if (!isDragging) return;
-      rotY += (e.touches[0].clientX - startX) * 0.6;
-      stage.setAttribute('rotation', `12 ${rotY} 0`);
+    window.addEventListener('touchstart', function(e) {
+      isDragging = true;
       startX = e.touches[0].clientX;
     });
-    window.addEventListener('touchend', () => { isDragging = false; });
 
-    window.addEventListener('mousedown', e => { isDragging = true; startX = e.clientX; });
-    window.addEventListener('mousemove', e => {
+    window.addEventListener('touchmove', function(e) {
       if (!isDragging) return;
-      rotY += (e.clientX - startX) * 0.6;
-      stage.setAttribute('rotation', `12 ${rotY} 0`);
+      rotY = rotY + (e.touches[0].clientX - startX) * 0.6;
+      stage.setAttribute('rotation', '12 ' + rotY + ' 0');
+      startX = e.touches[0].clientX;
+    });
+
+    window.addEventListener('touchend', function() {
+      isDragging = false;
+    });
+
+    window.addEventListener('mousedown', function(e) {
+      isDragging = true;
       startX = e.clientX;
     });
-    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    window.addEventListener('mousemove', function(e) {
+      if (!isDragging) return;
+      rotY = rotY + (e.clientX - startX) * 0.6;
+      stage.setAttribute('rotation', '12 ' + rotY + ' 0');
+      startX = e.clientX;
+    });
+
+    window.addEventListener('mouseup', function() {
+      isDragging = false;
+    });
   </script>
 </body>
 </html>

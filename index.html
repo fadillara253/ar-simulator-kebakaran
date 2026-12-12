@@ -252,11 +252,19 @@
         <a-cone id="apar-spray" visible="false" position="0.58 0.38 0.05" rotation="0 0 -80" radius-bottom="0.04" radius-top="0.35" height="0.85" color="#e0f2fe" opacity="0.78"></a-cone>
       </a-entity>
 
-      <!-- TANDA BERHASIL PADAM -->
-      <a-entity id="success-badge" visible="false" position="0 1.25 0">
-        <a-circle radius="0.34" color="#10b981" side="double"></a-circle>
-        <a-box position="-0.06 -0.03 0.02" rotation="0 0 -45" width="0.07" height="0.2" depth="0.04" color="#ffffff"></a-box>
-        <a-box position="0.07 0.02 0.02" rotation="0 0 40" width="0.07" height="0.34" depth="0.04" color="#ffffff"></a-box>
+      <!-- TANDA BERHASIL PADAM (CENTANG LURUS + KETERANGAN PRINSIP PEMADAMAN) -->
+      <a-entity id="success-badge" visible="false" position="0 1.48 0">
+        <!-- Lingkaran Hijau -->
+        <a-circle radius="0.32" color="#10b981" material="shader: flat; side: double"></a-circle>
+        <!-- Kaki Pendek Centang (Kiri) -->
+        <a-box position="-0.08 -0.02 0.02" rotation="0 0 -45" width="0.16" height="0.065" depth="0.03" color="#ffffff" material="shader: flat"></a-box>
+        <!-- Kaki Panjang Centang (Kanan) -->
+        <a-box position="0.06 0.02 0.02" rotation="0 0 45" width="0.30" height="0.065" depth="0.03" color="#ffffff" material="shader: flat"></a-box>
+        
+        <!-- Banner Teks Informatif di Bawah Ikon Centang -->
+        <a-plane position="0 -0.48 0" width="1.85" height="0.34" color="#064e3b" opacity="0.92" material="shader: flat; side: double"></a-plane>
+        <a-text id="badge-title-3d" value="API PADAM! APAR TEPAT" align="center" position="0 -0.41 0.02" color="#6ee7b7" width="2.5"></a-text>
+        <a-text id="badge-principle-3d" value="Prinsip: Pendinginan (Cooling)" align="center" position="0 -0.54 0.02" color="#ffffff" width="2.1"></a-text>
       </a-entity>
 
     </a-entity>
@@ -297,6 +305,7 @@
         desc: "Bahan padat mudah terbakar (kayu, kertas, kain). Pilih media pemadam yang tepat:",
         firePos: "0 0.52 0",
         sprayColor: "#bae6fd",
+        principleShort: "Prinsip: Pendinginan (Cooling)",
         opt1: {
           text: "APAR Air / Foam",
           isCorrect: true,
@@ -317,6 +326,7 @@
         desc: "Cairan hidrokarbon mudah terbakar. Pilih tindakan pemadaman:",
         firePos: "0.1 0.15 0.12",
         sprayColor: "#f8fafc",
+        principleShort: "Prinsip: Penyelimutan (Smothering)",
         opt1: {
           text: "Siram dengan Air",
           isCorrect: false,
@@ -337,11 +347,12 @@
         desc: "Peralatan elektronik dan panel berarus listrik aktif. Pilih tindakan:",
         firePos: "0 0.55 0.16",
         sprayColor: "#e2e8f0",
+        principleShort: "Prinsip: Isolasi O2 & Non-Konduktor",
         opt1: {
           text: "APAR CO2 / Clean Agent",
           isCorrect: true,
           feedbackTitle: "TEPAT! Aman & Tanpa Residu",
-          feedbackDesc: "Gas CO2 bersifat non-konduktor (tidak menghantarkan listrik) dan tidak merusak komponen panel."
+          feedbackDesc: "Gas CO2 bersifat non-konduktor (tidak menghantarkan listrik) dan mendesak oksigen tanpa merusak komponen panel."
         },
         opt2: {
           text: "Siram Air / APAR Foam",
@@ -357,6 +368,7 @@
         desc: "Logam reaktif bersuhu sangat tinggi di laboratorium. Pilih tindakan:",
         firePos: "0 0.35 0",
         sprayColor: "#fef08a",
+        principleShort: "Prinsip: Penyelimutan Kerak Logam",
         opt1: {
           text: "Siram Air / APAR Standar",
           isCorrect: false,
@@ -377,6 +389,7 @@
         desc: "Minyak nabati/hewani bersuhu sangat tinggi di dapur. Pilih tindakan:",
         firePos: "0 0.65 0",
         sprayColor: "#dcfce7",
+        principleShort: "Prinsip: Penyabunan (Saponification)",
         opt1: {
           text: "Wet Chemical / Fire Blanket",
           isCorrect: true,
@@ -424,6 +437,7 @@
       document.getElementById('apar-spray').setAttribute('color', d.sprayColor);
       document.getElementById('apar-unit').setAttribute('rotation', '0 30 0');
       document.getElementById('success-badge').setAttribute('visible', false);
+      document.getElementById('badge-principle-3d').setAttribute('value', d.principleShort);
 
       var hudTop = document.getElementById('hud-top');
       hudTop.className = '';
@@ -460,6 +474,7 @@
 
         document.getElementById('apar-unit').setAttribute('rotation', '0 10 -15');
         document.getElementById('apar-spray').setAttribute('visible', true);
+        document.getElementById('badge-principle-3d').setAttribute('value', d.principleShort);
 
         setTimeout(function() {
           fire.setAttribute('scale', '0.4 0.4 0.4');
